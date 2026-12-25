@@ -51,6 +51,18 @@ def test_basis_page_parses_products_units_and_symbols():
     assert bean["near_symbol"] == "A2701.DCE"
 
 
+def test_basis_page_reads_czce_three_digit_month_with_prefix():
+    page = """<html><title>2015年6月2日商品现货与期货价格对比表</title><table id="fdata">
+<tr><td colspan="8">郑州商品交易所</td></tr>
+<tr><td>甲醇MA</td><td>2380.00</td><td>MA506</td><td>2418</td><td>x</td><td>MA509</td><td>2418</td><td>y</td></tr>
+</table></html>"""
+    frame = parse_page(page.encode(), date(2015, 6, 2))
+    row = frame.row(0, named=True)
+    assert row["product"] == "MA"
+    assert row["near_symbol"] == "MA1506.CZC"
+    assert row["dominant_symbol"] == "MA1509.CZC"
+
+
 def test_basis_page_refuses_another_day_and_reads_unpublished_as_empty():
     with pytest.raises(ValueError, match="2026-12-24"):
         parse_page(_BASIS_PAGE.encode("utf-8"), date(2026, 12, 25))
@@ -105,6 +117,7 @@ def test_inventory_catalog_and_series_parse():
             "list": [
                 ["2026-12-25", "92830", 8519],
                 ["2026-12-18", "90880", 13406],
+                ["2026-12-11", None, 9000],
                 ["2026-11-01", "90000", 12000],
             ]
         },
@@ -112,7 +125,13 @@ def test_inventory_catalog_and_series_parse():
     rows = parse_series(
         json.dumps(series).encode(), "CU", "铜", "SHF", date(2026, 12, 1), date(2026, 12, 31)
     )
-    assert [row["trade_date"] for row in rows] == [date(2026, 12, 25), date(2026, 12, 18)]
+    assert [row["trade_date"] for row in rows] == [
+        date(2026, 12, 25),
+        date(2026, 12, 18),
+        date(2026, 12, 11),
+    ]
+    assert rows[2]["close_price"] is None
+    assert rows[2]["stock"] == 9000
     assert rows[0]["stock"] == 8519
     assert rows[0]["close_price"] == 92830
     assert rows[0]["source"] == "qh99"

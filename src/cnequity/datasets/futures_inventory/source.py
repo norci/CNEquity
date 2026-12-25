@@ -125,9 +125,10 @@ def parse_series(
             continue
         if trade_date < start or trade_date > end:
             continue
+        # Some publication dates carry only the stock (no close price).
         close = _finite(item[1])
         stock = _finite(item[2])
-        if close is None or stock is None:
+        if stock is None:
             logger.warning("futures_inventory: unparsed values for %s: %r", product, item)
             continue
         rows.append(

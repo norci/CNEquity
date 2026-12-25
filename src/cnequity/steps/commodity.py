@@ -22,7 +22,8 @@ from cnequity.datasets.futures_inventory.source import fetch_futures_inventory
 from cnequity.orchestrator.outcomes import SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
 from cnequity.run_scope import backfill_of
-from cnequity.steps.common import incremental_window
+from cnequity.sources import pp100ppi
+from cnequity.steps.common import incremental_window, list_trading_dates
 from cnequity.steps.http_common import run_incremental_fetched, write_fetched
 
 logger = logging.getLogger(__name__)
@@ -113,15 +114,77 @@ def _recheck_offshore(config: Config, trade_date: date, run_id: str, result: dic
             result[key] = int(result.get(key) or 0) + recheck[key]
 
 
-#: Earliest publication the two whole-history sources carry.
+#: Earliest publication each source carries.
+BASIS_BACKFILL_START = date(2015, 1, 1)
 INVENTORY_BACKFILL_START = date(2005, 1, 1)
 CFTC_BACKFILL_START = date(1986, 1, 15)
+
+
+def _step_days_present(config: Config, dataset: str, column: str) -> set[date]:
+    from cnequity.steps import jin10_snapshot as shared
+
+    stored = shared.scan_stored(config, dataset)
+    if stored is None:
+        return set()
+    return set(stored.select(column).unique().collect()[column].to_list())
+
+
+def _backfill_futures_basis(config: Config, trade_date: date, run_id: str) -> dict:
+    """Walk [start, end] session by session, one page per missing session.
+
+    Each month is staged as its own part, so a killed walk resumes after the
+    last compacted month. A session already present in the lake is skipped.
+    """
+    from cnequity.domain.schemas import data_version_for, with_provenance
+    from cnequity.storage import StagingWriter
+
+    start = backfill_of(config).start or BASIS_BACKFILL_START
+    end = min(backfill_of(config).end or trade_date, trade_date)
+    if start > end:
+        return {"rows_read": 0, "rows_written": 0}
+    present = _step_days_present(config, "futures_basis", "trade_date")
+    sessions = list_trading_dates(config, start, end)
+    writer = StagingWriter(config.staging_root)
+    rows = months = skipped = 0
+    month_start = start.replace(day=1)
+    while month_start <= end:
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
+        last = min(next_month - timedelta(days=1), end)
+        missing = [
+            day for day in sessions if max(month_start, start) <= day <= last and day not in present
+        ]
+        if not missing:
+            skipped += 1
+        else:
+            frames = []
+            for day in missing:
+                frame = fetch_futures_basis(day, config=config)
+                if not frame.is_empty():
+                    frames.append(frame)
+            if frames:
+                part = with_provenance(
+                    pl.concat(frames),
+                    source=pp100ppi.SOURCE,
+                    data_version=data_version_for("futures_basis"),
+                )
+                writer.write_batch("futures_basis", run_id, f"bf-{month_start:%Y%m}", part)
+                rows += part.height
+            months += 1
+        month_start = next_month
+    return {
+        "rows_read": rows,
+        "rows_written": rows,
+        "months_fetched": months,
+        "months_skipped": skipped,
+    }
 
 
 @register_step("futures_basis", group="macro_risk")
 def step_futures_basis(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
     if not bool(config.sources.get("pp100ppi", True)):
         raise SourceUnavailableError("futures_basis: the pp100ppi source is disabled")
+    if backfill_of(config).active:
+        return _backfill_futures_basis(config, trade_date, run_id)
     return run_incremental_fetched(
         config,
         trade_date,

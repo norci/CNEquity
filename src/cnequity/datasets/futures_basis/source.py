@@ -140,7 +140,9 @@ class _FdataTable(html.parser.HTMLParser):
 
 
 def _contract_symbol(exchange: str, product: str, digits: str, trade_date: date) -> str | None:
-    text = digits.strip()
+    # Early CZCE pages print the month with the product prefix (SF504), later
+    # pages print digits only (2701).
+    text = re.sub(r"\D", "", digits)
     if not text.isdigit():
         return None
     if len(text) == 4:
