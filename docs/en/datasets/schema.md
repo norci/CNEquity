@@ -19,7 +19,7 @@ Core (`core`) datasets are expanded below by default; other tiers (`extended`, `
 | **L3 Fundamentals** | [`business_segments`](#business_segments) · [`executive_compensation`](#executive_compensation) · [`financial_statement_items`](#financial_statement_items) · [`share_structure`](#share_structure) · [`shareholder_counts`](#shareholder_counts) · [`top_holders`](#top_holders) · [`valuation_metrics`](#valuation_metrics) · [`analyst_consensus`](#analyst_consensus) · [`broker_forecasts`](#broker_forecasts) |
 | **L4 Capital flows** | [`fund_flow_tushare`](#fund_flow_tushare) · [`chip_distribution`](#chip_distribution) · [`northbound_top10`](#northbound_top10) · [`limit_events`](#limit_events) · [`hot_money_traders`](#hot_money_traders) · [`hot_money_trades`](#hot_money_trades) · [`limit_ladder`](#limit_ladder) · [`kpl_limit_ups`](#kpl_limit_ups) · [`fund_flow_ths_tushare`](#fund_flow_ths_tushare) · [`fund_flow`](#fund_flow) · [`margin_trading`](#margin_trading) · [`northbound_holdings`](#northbound_holdings) · [`northbound_flows`](#northbound_flows) · [`dragon_tiger`](#dragon_tiger) · [`block_trades`](#block_trades) · [`institutional_holdings`](#institutional_holdings) · [`fund_flow_ths`](#fund_flow_ths) |
 | **L5 Industry structure** | [`sector_members`](#sector_members) · [`index_constituents`](#index_constituents) · [`industry_members`](#industry_members) · [`industry_index`](#industry_index) |
-| **L6 Macro** | [`macro_indicators`](#macro_indicators) · [`market_breadth`](#market_breadth) |
+| **L6 Macro** | [`macro_indicators`](#macro_indicators) · [`market_breadth`](#market_breadth) · [`futures_basis`](#futures_basis) · [`futures_inventory`](#futures_inventory) · [`futures_cftc`](#futures_cftc) |
 | **L7 Sentiment / rotation** | [`popularity_ranks`](#popularity_ranks) · [`strongest_sectors`](#strongest_sectors) · [`investor_qa`](#investor_qa) · [`sentiment_scores`](#sentiment_scores) · [`hot_rank`](#hot_rank) · [`sector_bars`](#sector_bars) · [`sector_fund_flow`](#sector_fund_flow) · [`sector_fund_flow_ths`](#sector_fund_flow_ths) · [`news_headlines`](#news_headlines) · [`flash_news_wire`](#flash_news_wire) · [`economic_calendar`](#economic_calendar) · [`economic_events`](#economic_events) · [`market_holidays`](#market_holidays) |
 | **L8 Risk and compliance** | [`pledge_stats`](#pledge_stats) · [`share_unlock_schedule`](#share_unlock_schedule) · [`regulatory_events`](#regulatory_events) |
 | **L9 Derivatives** | [`futures_member_positions`](#futures_member_positions) · [`commodity_bars`](#commodity_bars) · [`futures_contracts`](#futures_contracts) · [`option_contracts`](#option_contracts) · [`futures_bars`](#futures_bars) · [`option_bars`](#option_bars) · [`futures_continuous`](#futures_continuous) · [`option_greeks`](#option_greeks) |
@@ -1836,6 +1836,56 @@ Intraday quote snapshots. **Optional**, off by default (`[quote_snapshots].enabl
 | ask_vol5 | int64 | Ask size 5, shares |
 | status | string | `trading`, `suspended` and so on; null when unknown |
 | source | string | Provenance (Tencent, Sina or TDX) |
+| data_version | string |  |
+| fetched_at | timestamp |  |
+
+#### futures_basis
+
+| Column | Type | Description |
+|--------|------|-------|
+| trade_date | date |  |
+| product | string |  |
+| name | string |  |
+| exchange | string |  |
+| spot_price | float64 |  |
+| near_symbol | string |  |
+| near_price | float64 |  |
+| dominant_symbol | string |  |
+| dominant_price | float64 |  |
+| near_basis | float64 |  |
+| dom_basis | float64 |  |
+| near_basis_rate | float64 |  |
+| dom_basis_rate | float64 |  |
+| source | string |  |
+| data_version | string |  |
+| fetched_at | timestamp |  |
+
+#### futures_inventory
+
+| Column | Type | Description |
+|--------|------|-------|
+| product | string |  |
+| name | string |  |
+| exchange | string |  |
+| trade_date | date |  |
+| close_price | float64 |  |
+| stock | float64 |  |
+| source | string |  |
+| data_version | string |  |
+| fetched_at | timestamp |  |
+
+#### futures_cftc
+
+| Column | Type | Description |
+|--------|------|-------|
+| report_date | date |  |
+| product | string |  |
+| name | string |  |
+| exchange | string |  |
+| kind | string |  |
+| side | string |  |
+| contracts | float64 |  |
+| source | string |  |
 | data_version | string |  |
 | fetched_at | timestamp |  |
 

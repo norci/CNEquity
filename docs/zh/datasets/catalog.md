@@ -125,6 +125,9 @@ cne contract diff old-contract.json dataset-contract.json
 |---|---|---|---|---|---|
 | macro_indicators | extended | eastmoney | by_date | — | — |
 | market_breadth | extended | derived | by_date | — | — |
+| futures_basis | best_effort | pp100ppi | by_date | — | — |
+| futures_inventory | best_effort | qh99 | by_date | — | — |
+| futures_cftc | best_effort | jin10 | by_date | — | 1986-01-15 |
 
 ## L7 舆情 / 轮动
 

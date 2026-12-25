@@ -51,6 +51,14 @@ def policy(config, client: httpx.Client | None = None) -> Policy:
     return Policy(SOURCE, attempts=1, transport=transport)
 
 
+REPORTS_BASE = "https://cdn.jin10.com/data_center/reports"
+
+
+def report_request(name: str, *, key: str) -> Request:
+    """One vendor report file (``cftc_1.json`` …); the key names what it holds."""
+    return Request(SOURCE, key, f"{REPORTS_BASE}/{name}")
+
+
 def request(path: str, params: Mapping[str, str], *, key: str) -> Request:
     return Request(SOURCE, key, f"{BASE}{path}", params=tuple(dict(params).items()))
 

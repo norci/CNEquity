@@ -2831,6 +2831,57 @@ _SPECS = [
         watermark=False,
         required=False,
     ),
+    # 生意社 100ppi 每日现货-期货对比表: one row per product per session, with
+    # the nearest and dominant contract price and both basis rates.
+    DatasetSpec(
+        "futures_basis",
+        support="best_effort",
+        unit_contract={
+            "spot_price": "source_native",
+            "near_price": "source_native",
+            "dominant_price": "source_native",
+            "near_basis": "source_native",
+            "dom_basis": "source_native",
+            "near_basis_rate": "fraction",
+            "dom_basis_rate": "fraction",
+        },
+        sources=Sources(primary_source="pp100ppi"),
+        tier="L6",
+        partition_col="trade_date",
+        partition_granularity="month",
+        required=False,
+    ),
+    # 99期货 大宗商品库存: one product's stock and close per publication date.
+    # Products publish weekly (sparse); the source serves the whole series in
+    # one request per product and may revise a recent week.
+    DatasetSpec(
+        "futures_inventory",
+        support="best_effort",
+        unit_contract={"close_price": "source_native", "stock": "source_native"},
+        sources=Sources(primary_source="qh99"),
+        tier="L6",
+        partition_col="trade_date",
+        partition_granularity="year",
+        required=False,
+        max_staleness_days=10,
+        reconcile=Reconcile(reconciliation_lookback_days=30),
+    ),
+    # CFTC 商品类持仓报告 (金十整理): report_date is the Tuesday the report is
+    # dated; released the following Friday (use only after report_date + 4d).
+    DatasetSpec(
+        "futures_cftc",
+        support="best_effort",
+        unit_contract={"contracts": "contract"},
+        sources=Sources(primary_source="jin10"),
+        tier="L6",
+        partition_col="report_date",
+        partition_granularity="year",
+        date_col="report_date",
+        required=False,
+        max_staleness_days=10,
+        history_floor_date=date(1986, 1, 15),
+        reconcile=Reconcile(reconciliation_lookback_days=30),
+    ),
 ]
 if _unsupported := [
     spec.name for spec in _SPECS if spec.support not in SUPPORT_LEVELS

@@ -113,6 +113,38 @@ sources:
     notes: 财经日历（economic_calendar）、财经事件（economic_events）和全球休市安排（market_holidays）的来源；财经日历 2026-10-29 接替已下线的东财 RPT_ECONOMICCALENDAR。接口未文档化，要求带网页版的 x-app-id/x-version 请求头，按天请求、每秒不超过一次。用户协议、缓存与再分发条件尚未核实，权限字段保持 unknown。
     derived: false
 
+  pp100ppi:
+    owner: 生意社（100ppi.com）
+    access_type: public_http_endpoint
+    tos_url: unknown
+    tos_reviewed_at: unknown
+    authentication: none_observed
+    personal_use: unknown
+    commercial_use: unknown
+    cache_allowed: unknown
+    redistribution: unknown
+    rate_limit: unknown
+    retained_payloads: unknown
+    legal_status: unknown
+    notes: 生意社每日《商品现货与期货价格对比表》（期货现货基差 futures_basis）的来源；一个交易日一页 HTML，页面自带版权声明。服务条款、缓存与再分发条件尚未核实，权限字段保持 unknown。
+    derived: false
+
+  qh99:
+    owner: 99期货网（99qh.com）/ 汇通财经 fx168（数据接口）
+    access_type: public_http_endpoint
+    tos_url: unknown
+    tos_reviewed_at: unknown
+    authentication: web_app_headers
+    personal_use: unknown
+    commercial_use: unknown
+    cache_allowed: unknown
+    redistribution: unknown
+    rate_limit: unknown
+    retained_payloads: unknown
+    legal_status: unknown
+    notes: 99期货大宗商品库存（futures_inventory）的来源；页面目录 + fx168 centerapi 序列接口，接口需要网页端 _pcc 令牌头。服务条款、缓存与再分发条件尚未核实，权限字段保持 unknown。
+    derived: false
+
   sina:
     owner: 新浪财经（Sina Finance）
     access_type: public_http_endpoint

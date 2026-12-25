@@ -204,6 +204,63 @@ COMMODITY_BARS_SCHEMA = {
     "fetched_at": FETCHED_AT_DTYPE,
 }
 
+# 生意社 100ppi 每日现货-期货对比表: one row per product per session.
+# near_/dominant_symbol are lake futures symbols (CU2701.SHF). spot_price is
+# brought to the futures contract's unit for the three products the vendor
+# quotes otherwise (JD x500, FG x80, LH x1000); see datasets/futures_basis.
+FUTURES_BASIS_SCHEMA = {
+    "trade_date": pl.Date,
+    "product": pl.Utf8,
+    "name": pl.Utf8,
+    "exchange": pl.Utf8,
+    "spot_price": pl.Float64,
+    "near_symbol": pl.Utf8,
+    "near_price": pl.Float64,
+    "dominant_symbol": pl.Utf8,
+    "dominant_price": pl.Float64,
+    "near_basis": pl.Float64,
+    "dom_basis": pl.Float64,
+    "near_basis_rate": pl.Float64,
+    "dom_basis_rate": pl.Float64,
+    "source": pl.Utf8,
+    "data_version": pl.Utf8,
+    "fetched_at": FETCHED_AT_DTYPE,
+}
+
+# 99期货 大宗商品库存: one product's stock (and close) per publication date.
+# Most products publish weekly, so the series is sparse; a session without a
+# publication has no row. Units are the vendor's per product and are not
+# normalised here.
+FUTURES_INVENTORY_SCHEMA = {
+    "product": pl.Utf8,
+    "name": pl.Utf8,
+    "exchange": pl.Utf8,
+    "trade_date": pl.Date,
+    "close_price": pl.Float64,
+    "stock": pl.Float64,
+    "source": pl.Utf8,
+    "data_version": pl.Utf8,
+    "fetched_at": FETCHED_AT_DTYPE,
+}
+
+# CFTC 商品类持仓报告 (金十数据整理): one row per report date x product x
+# holder kind x side. report_date is the Tuesday the report is dated; the
+# report is released the following Friday, so a trading day may use it only
+# from report_date + 4 days on. product is the lake code where one maps
+# (纽约天然气 has none) and name keeps the vendor's Chinese name.
+FUTURES_CFTC_SCHEMA = {
+    "report_date": pl.Date,
+    "product": pl.Utf8,
+    "name": pl.Utf8,
+    "exchange": pl.Utf8,
+    "kind": pl.Utf8,
+    "side": pl.Utf8,
+    "contracts": pl.Float64,
+    "source": pl.Utf8,
+    "data_version": pl.Utf8,
+    "fetched_at": FETCHED_AT_DTYPE,
+}
+
 # Futures and options. Contracts live in their own tables rather
 # than in `instruments`: CZCE's one-digit year codes repeat every decade, and
 # every equity path assumes a SH/SZ/BJ symbol. Symbols are the canonical form
@@ -1495,6 +1552,9 @@ DATASET_SCHEMAS = {
     "trade_ticks": TRADE_TICKS_SCHEMA,
     "quote_snapshots": QUOTE_SNAPSHOTS_SCHEMA,
     "commodity_bars": COMMODITY_BARS_SCHEMA,
+    "futures_basis": FUTURES_BASIS_SCHEMA,
+    "futures_inventory": FUTURES_INVENTORY_SCHEMA,
+    "futures_cftc": FUTURES_CFTC_SCHEMA,
     "futures_contracts": FUTURES_CONTRACTS_SCHEMA,
     "option_contracts": OPTION_CONTRACTS_SCHEMA,
     "futures_bars": FUTURES_BARS_SCHEMA,
@@ -1588,6 +1648,9 @@ PRIMARY_KEYS = {
     "trade_ticks": ["symbol", "trade_date", "tick_seq"],
     "quote_snapshots": ["symbol", "trade_date", "quote_time"],
     "commodity_bars": ["symbol", "trade_date"],
+    "futures_basis": ["trade_date", "product"],
+    "futures_inventory": ["trade_date", "product"],
+    "futures_cftc": ["report_date", "name", "kind", "side"],
     "futures_contracts": ["symbol"],
     "option_contracts": ["symbol"],
     "futures_bars": ["symbol", "trade_date"],

@@ -673,7 +673,8 @@ steps = [
 
 [job.daily.groups.macro_risk]
 parallel = true
-steps = ["macro_indicators", "market_breadth", "share_unlock_schedule", "commodity_bars", "compact"]
+steps = ["macro_indicators", "market_breadth", "share_unlock_schedule", "commodity_bars",
+  "futures_basis", "futures_inventory", "futures_cftc", "compact"]
 
 [job.daily.groups.research]
 parallel = true

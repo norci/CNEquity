@@ -35,6 +35,8 @@ DEFAULT_SOURCE_INTERVALS: dict[str, float] = {
     "tushare": 1.0,
     "ths_official": 0.4,
     "jin10": 1.0,
+    "pp100ppi": 1.0,
+    "qh99": 0.3,
 }
 # Family-wide in-flight defaults for configs that omit source caps. Aliases
 # with a stricter published example cap (THS pages, Sina bars) set the family
@@ -59,4 +61,6 @@ DEFAULT_SOURCE_CONCURRENCY: dict[str, int] = {
     "tushare": 2,
     "ths_official": 2,
     "jin10": 1,
+    "pp100ppi": 1,
+    "qh99": 1,
 }

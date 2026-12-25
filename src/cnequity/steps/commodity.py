@@ -16,9 +16,13 @@ from cnequity.datasets.commodity_bars.source import (
     fetch_commodity_bars_range,
     fetch_offshore_commodity_bars_range,
 )
+from cnequity.datasets.futures_basis.source import fetch_futures_basis
+from cnequity.datasets.futures_cftc.source import fetch_futures_cftc
+from cnequity.datasets.futures_inventory.source import fetch_futures_inventory
 from cnequity.orchestrator.outcomes import SourceUnavailableError
 from cnequity.orchestrator.registry import register_step
 from cnequity.run_scope import backfill_of
+from cnequity.steps.common import incremental_window
 from cnequity.steps.http_common import run_incremental_fetched, write_fetched
 
 logger = logging.getLogger(__name__)
@@ -107,3 +111,69 @@ def _recheck_offshore(config: Config, trade_date: date, run_id: str, result: dic
     for key in ("rows_read", "rows_written"):
         if isinstance(recheck.get(key), int):
             result[key] = int(result.get(key) or 0) + recheck[key]
+
+
+#: Earliest publication the two whole-history sources carry.
+INVENTORY_BACKFILL_START = date(2005, 1, 1)
+CFTC_BACKFILL_START = date(1986, 1, 15)
+
+
+@register_step("futures_basis", group="macro_risk")
+def step_futures_basis(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
+    if not bool(config.sources.get("pp100ppi", True)):
+        raise SourceUnavailableError("futures_basis: the pp100ppi source is disabled")
+    return run_incremental_fetched(
+        config,
+        trade_date,
+        run_id,
+        "futures_basis",
+        lambda d: fetch_futures_basis(d, config=config),
+        source="pp100ppi",
+        allow_empty=False,
+        date_col="trade_date",
+    )
+
+
+def _whole_history_bounds(
+    config: Config, dataset: str, trade_date: date, default_start: date
+) -> tuple[date, date]:
+    """[start, end] a whole-history source is filtered to for this run.
+
+    Both sources answer a product's whole series in one request, so the step
+    fetches once and keeps the rows a daily run owes (the incremental
+    reconciliation window) or the whole backfill scope, like commodity_bars.
+    """
+    backfill = backfill_of(config)
+    if backfill.active:
+        start = backfill.start or default_start
+        end = min(backfill.end or trade_date, trade_date)
+        return start, end
+    return incremental_window(config, dataset, trade_date), trade_date
+
+
+@register_step("futures_inventory", group="macro_risk")
+def step_futures_inventory(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
+    if not bool(config.sources.get("qh99", True)):
+        raise SourceUnavailableError("futures_inventory: the qh99 source is disabled")
+    start, end = _whole_history_bounds(
+        config, "futures_inventory", trade_date, INVENTORY_BACKFILL_START
+    )
+    if start > end:
+        return {"rows_read": 0, "rows_written": 0}
+    df = fetch_futures_inventory(start, end, config=config)
+    if df.is_empty():
+        return {"rows_read": 0, "rows_written": 0}
+    return write_fetched(config, run_id, "futures_inventory", df, source="qh99")
+
+
+@register_step("futures_cftc", group="macro_risk")
+def step_futures_cftc(config: Config, trade_date: date, run_id: str, context: dict) -> dict:
+    if not bool(config.sources.get("jin10", True)):
+        raise SourceUnavailableError("futures_cftc: the jin10 source is disabled")
+    start, end = _whole_history_bounds(config, "futures_cftc", trade_date, CFTC_BACKFILL_START)
+    if start > end:
+        return {"rows_read": 0, "rows_written": 0}
+    df = fetch_futures_cftc(start, end, config=config)
+    if df.is_empty():
+        return {"rows_read": 0, "rows_written": 0}
+    return write_fetched(config, run_id, "futures_cftc", df, source="jin10")
