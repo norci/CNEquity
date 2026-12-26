@@ -65,7 +65,9 @@ dependencies = [
   # The 0.25 floor existed only so mootdx (httpx>=0.25,<0.26) could co-resolve.
   # mootdx is gone — the TDX client is vendored — so nothing caps httpx now and
   # the floor just marks the oldest release with the Client() options we use.
-  "httpx>=0.25",
+  # [socks] pulls socksio so a desktop ALL_PROXY=socks5h://... env doesn't make httpx
+  # raise ImportError; without it every httpx call crashes under a login shell profile.
+  "httpx[socks]>=0.25",
   # Chrome TLS impersonation for push2his (plain httpx often gets Empty reply overseas).
   "curl_cffi>=0.7",
   "polars>=1.32",
